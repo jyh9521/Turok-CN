@@ -1,0 +1,30 @@
+{
+  "steam_buildid": "21138995",
+  "program": "48975388c7b89b05f2a43ba555cb3a10cc613de8b3d6aaa3bc78b1da50a1802c",
+  "kpf_entries": {
+    "localization/loc_english.txt": "230e724fb0fa80e45c0cf3630574f3cc53cb62cb04de142debd768f23ac6f72e",
+    "fonts/turokfont.kfont": "103c9c251a2d37dcdfa6fe552a6d1556cec6a2644d8f01318c0513ea6406c369",
+    "fonts/turoksmfont.kfont": "bf983c0a51edebe476a2716ed1484dc890f301240fabe8634d48a3f3f2d0c6ee",
+    "fonts/bigfont.png": "c6bfc714448a71707947f02831c23a20271a6d1efaae2fdc50f80e8f2ee842f6",
+    "fonts/smallfont.tga": "88f8f347c2255fdc371de8e48ae7109b374ae19e9882a0e04e9d824e484366be",
+    "gfx/hud/h_pause.tga": "86d6ddb8b3cad77189a4164cfd9c953f3d2b77f2f24ceddf83b493ef758d62e6",
+    "gfx/hud/h_options.tga": "d432ca5d1e7def2d57e46be0523e1fbc1163ddb818b1678c8fd18f410e5391bc",
+    "gfx/hud/h_gameover.tga": "1e55c94fece74032c60296e806f4eae9be9c20114d28569330262f9acf0f1eae",
+    "gfx/hud/h_bar_air.tga": "30644a519e3cbef3f26a6f3a34303b5d4bc1592a71e0064ed520ab505f5d7bf9",
+    "gfx/hud/h_bar_boss.tga": "161486ebbd91bff24b325e263597c11e7893ab2ba02f42ff6ed7fa8e638d2dfc",
+    "textures/special/turok_logo2.png": "cb34ddee65d5faf2b639fb945eb4b1e718783ad0d9c77baa444786a5ce662a28",
+    "textures/tex0210_00.png": "848e4349df0d9ee1368bd699be4b1263d81b7c4fbac9b89f4dec854d38f6cc72",
+    "textures/tex0215_00.png": "1e47edb4fbae6551ebd4e992b4551068ba3bfa7b44e13d225a4e085054922418",
+    "textures/tex0217_00.png": "19973633582c68ae788cacb3b27eacaf4483d0d12922da89dd08be3881aad8ad",
+    "textures/tex0247_00.png": "081c05337bb4d1f27ea5f2a637bcadb1282331de751f46dcde98c81f140f167e",
+    "textures/tex0459_00.png": "48d416a35ab8b172bcb248174add2bb215158c8a6473c34d67fd14bdab2684a7",
+    "textures/tex0460_00.png": "a8f914a3ddcd67dec47b4788af349cb8aae23e7d7f406524b79a5cc642e7a915",
+    "textures/tex0462_00.png": "4e8af472c0c4881aef78d1eb0361d01b8993a4817333de25914ef9c4a532c74c",
+    "textures/tex0463_00.png": "d7e8bfa19c0535549f7bb6a3b7fd292f8684b1961102fd2bc2048c76635064d8"
+  },
+  "fonts": {
+    "ZCOOLQingKeHuangYou-Regular.ttf": "54f0c0df4308cd74cd0f2fd3494ae054dbc4a1fd6fa7d71f4807eb4cdd8b4136",
+    "NotoSansSC-VF.ttf": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "MaShanZheng-Regular.ttf": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb"
+  }
+}

@@ -1,0 +1,71 @@
+# 《恐龙猎人》简体中文汉化
+
+这是 PC 版《恐龙猎人》（*Turok*，1997 年 *Turok: Dinosaur Hunter* 的重制版）的简体中文补丁工程。补丁由一个资源包和一个修改过的主程序组成。仓库里只有工具、译文和文档，补丁要用自己的正版游戏在本地生成。
+
+**当前状态：测试版，尚未在游戏内验证。** 译文、字体、图片和程序补丁都已完成，并通过了离线检查。具体查过什么、还剩什么没查，见 [测试](docs/TESTING.md)。
+
+## 安装
+
+先按下文“从源码构建”生成补丁，关闭游戏，再执行：
+
+```powershell
+python tools/install.py --game "<游戏目录>"
+```
+
+启动后语言保持 English，它在菜单里会显示为“简体中文”。补丁替换的是英文文本，选其他语言仍会显示该语言的原文。
+
+脚本把 `TurokCN.kpf` 放进游戏目录，把原来的主程序备份为 `sobek_Shipping_Steam_x64.original.exe`，再换成补丁版。卸载并还原：
+
+```powershell
+python tools/install.py --game "<游戏目录>" --restore
+```
+
+Steam 更新游戏或校验文件后，主程序会变回原版，界面恢复英文。版本没有变化时重新执行安装即可。
+
+## 覆盖范围
+
+| 内容 | 状态 |
+|---|---|
+| 菜单、设置、提示、教程、物品、敌人、关卡、成就 | 已翻译，共 458 条 |
+| 写在程序里的文字（载入中、选择关卡、翻页等） | 已翻译 |
+| 制作人员名单 | 职务已翻译，人名和公司名保留原文 |
+| 中文字体 | 菜单字体用站酷庆科黄油体重绘成原版的白色浮雕样式，原有的英文和数字不变 |
+| 图片文字 | 暂停、选项、游戏结束、氧气条、首领血条、标题图、弹药箱和墙面标牌已重绘 |
+| 键盘和手柄的键名（Left Shift 等） | 保留英文，便于和键盘对照 |
+| Acclaim 公司标志、标题图里的 TUROK 字样 | 保留原样 |
+
+Steam 的成就列表由 Steam 提供，不受补丁影响。
+
+只支持 Steam 版 buildid 21138995。构建时会核对所用文件的校验值，不一致就停止。
+
+## 从源码构建
+
+需要 Python 3.12 或更新版本，以及放有下列三个字体文件的文件夹：
+
+- `ZCOOLQingKeHuangYou-Regular.ttf`（[站酷庆科黄油体](https://github.com/google/fonts/tree/main/ofl/zcoolqingkehuangyou)）
+- `NotoSansSC-VF.ttf`（[思源黑体可变字体](https://github.com/google/fonts/tree/main/ofl/notosanssc)）
+- `MaShanZheng-Regular.ttf`（[马善政楷体](https://github.com/google/fonts/tree/main/ofl/mashanzheng)）
+
+字体文件的校验值记在 `docs/inputs.json`。在仓库根目录执行，`<游戏目录>` 和 `<字体目录>` 换成实际路径：
+
+```powershell
+python -m pip install -r requirements.txt
+python tools/build.py --game "<游戏目录>" --fonts "<字体目录>"
+```
+
+构建只读取游戏目录，结果写在 `dist/`。单元测试和程序补丁的检查：
+
+```powershell
+python -m unittest discover -s tests
+python tools/check_exe.py
+```
+
+## 参与翻译
+
+译文在 `locales/zh-CN/strings.tsv`，每行依次是条目名、文本类型、原文校验值和译文。程序里的文字和制作人员职务在 `locales/zh-CN/program.tsv`。译名见 [名词表](docs/GLOSSARY.md)，格式和程序的限制见 [技术记录](docs/TECHNICAL.md)，游戏内检查步骤见 [测试](docs/TESTING.md)。反馈问题时请附截图和所在场景。
+
+## 许可与致谢
+
+- 代码使用 [MIT 许可](LICENSE)，译文使用 [CC BY-SA 4.0](LICENSE-translations.md)。
+- 补丁里的中文字形来自站酷庆科黄油体、思源黑体和马善政楷体，均使用 SIL Open Font License 1.1。
+- 游戏及其素材的权利归原权利人所有。生成的补丁包含原版的主程序、字形和图片，公开分发前需要确认权利人的许可。
