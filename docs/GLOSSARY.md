@@ -33,7 +33,7 @@
 | The Treetop Village | 树顶村落 | |
 | The Lost Land | 失落之地 | |
 | The Final Confrontation | 最终决战 | |
-| Level Key | 关卡钥匙 | 拾取提示写作“第 N 关钥匙” |
+| Level N Key | 第 N 关钥匙 | |
 | Portal | 传送门 | |
 | Checkpoint | 检查点 | |
 | Time Trial | 计时赛 | |
