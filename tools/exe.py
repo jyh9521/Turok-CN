@@ -12,6 +12,8 @@ BASE = 0x140000000
 CODE, DATA = 0x1246000, 0x1248000
 SLOTS, RECORDS = 16, 65536 * 20
 CREDITS, CREDITS_ROWS = 0xd1fc60, 507
+# headings that touch the next one: move them up into the empty row above
+RAISED_ROWS = {417: 'TUROK PC TEAM'}
 
 # rva: (original bytes, label in patch.json, opcode)
 HOOKS = {
@@ -141,6 +143,14 @@ def patch(data, rows):
             if image.read(LENGTHS[key], 6) != b'\x41\xb8' + struct.pack('<I', len(source)):
                 raise ValueError(f'{key}: unexpected length')
             image.write(LENGTHS[key] + 2, struct.pack('<I', len(target.encode('utf-8'))))
+
+    for n, source in RAISED_ROWS.items():
+        if listed.get(n, (0, None))[1] != source or n - 1 in listed:
+            raise ValueError(f'credits row {n} cannot move up')
+        here, above = CREDITS + 32 * n, CREDITS + 32 * (n - 1)
+        now, empty = image.read(here, 8), image.read(above, 8)
+        image.write(above, now)
+        image.write(here, empty)
 
     if len(blob) > DATA - CODE:
         raise ValueError('too much text for the code section')
