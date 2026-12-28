@@ -6,7 +6,7 @@ HUD = 'gfx/hud/'
 LOGO = 'textures/special/turok_logo2.png'
 WORDS = {
     'h_pause': ['暂停'], 'h_options': ['选项'], 'h_gameover': ['游戏', '结束'],
-    'h_bar_air': '氧气', 'h_bar_boss': '首领', 'logo': '恐龙猎人',
+    'h_bar_air': '氧气', 'logo': '恐龙猎人',
     'tex0210': '弹药', 'tex0215': '霰弹', 'tex0247': '霰弹', 'tex0217': '榴弹',
     'lift': ['升降机', '通道'], 'sector': '区域',
 }
@@ -24,7 +24,7 @@ def tex(number):
     return f'textures/tex{number}_00.png'
 
 
-SOURCES = ([tga(n) for n in ('h_pause', 'h_options', 'h_gameover', 'h_bar_air', 'h_bar_boss')] + [LOGO]
+SOURCES = ([tga(n) for n in ('h_pause', 'h_options', 'h_gameover', 'h_bar_air')] + [LOGO]
            + [tex(n) for n in ('0210', '0215', '0217', '0247', '0459', '0460', '0462', '0463')])
 
 
@@ -100,10 +100,11 @@ def cracked_stone(folder, lines, size, seed):
     row = h // len(lines)
     chars = max(map(len, lines))
     tall = row - 4
-    wide = min(w - 4, round(tall * 1.65 * chars))
+    wide = w - 28 - w % 2  # the same margin on both sides, whatever the length of the English word
+    gap = max(0.045, 1 - min(1, tall * 1.75 * chars / wide))
     for i, text in enumerate(lines):
-        m = word(folder, HEAVY, text, wide * ss, tall * ss, 0.045)
-        top, left = (i * row + 1) * ss, (w - wide) // 2 * ss
+        m = word(folder, HEAVY, text, wide * ss, tall * ss, gap)
+        top, left = (i * row + 1) * ss, (w - wide) * ss // 2
         face[top:top + m.shape[0], left:left + m.shape[1]] = m
     face = (blur(face, 3) > 0.42).astype(np.float32)
     side = face.copy()
@@ -221,20 +222,11 @@ def raised_word(folder, base, text, left, right, bottom, height, seed):
     return out
 
 
-def bars(src, folder):
+def air_bar(src, folder):
     air = np.asarray(src[tga('h_bar_air')].convert('RGBA'), np.float32)
-    boss = np.asarray(src[tga('h_bar_boss')].convert('RGBA'), np.float32)
-    clean = bare_bar(air)
-    new_air = raised_word(folder, clean, WORDS['h_bar_air'], 260, 512, 74, 73, 1)
-    # the boss bar has the same upper edge, seven rows lower
-    base = boss.copy()
-    base[:7, 190:575] = 0
-    base[7:92, 190:575] = clean[:85, 190:575]
-    new_boss = raised_word(folder, base, WORDS['h_bar_boss'], 254, 518, 81, 80, 2)
-    # the word must not hang over the black field of the bar
-    new_air[86:] = air[86:]
-    new_boss[93:] = boss[93:]
-    return {tga('h_bar_air'): to_image(new_air), tga('h_bar_boss'): to_image(new_boss)}
+    out = raised_word(folder, bare_bar(air), WORDS['h_bar_air'], 260, 512, 74, 73, 1)
+    out[86:] = air[86:]  # the word must not hang over the black field of the bar
+    return to_image(out)
 
 
 def logo(image, folder):
@@ -372,7 +364,7 @@ def build(src, folder):
     out = {}
     for i, name in enumerate(('h_pause', 'h_options', 'h_gameover')):
         out[tga(name)] = cracked_stone(folder, WORDS[name], src[tga(name)].size, 10 + i)
-    out.update(bars(src, folder))
+    out[tga('h_bar_air')] = air_bar(src, folder)
     out[LOGO] = logo(src[LOGO], folder)
     out.update(boxes(src, folder))
     return out
