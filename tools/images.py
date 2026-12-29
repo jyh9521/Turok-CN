@@ -2,17 +2,18 @@
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+import title
+
 HUD = 'gfx/hud/'
 LOGO = 'textures/special/turok_logo2.png'
 WORDS = {
     'h_pause': ['暂停'], 'h_options': ['选项'], 'h_gameover': ['游戏', '结束'],
-    'h_bar_air': '氧气', 'logo': '恐龙猎人',
+    'h_bar_air': '氧气',
     'tex0210': '弹药', 'tex0215': '霰弹', 'tex0247': '霰弹', 'tex0217': '榴弹',
     'lift': ['升降机', '通道'], 'sector': '区域',
 }
 HEAVY = ('NotoSansSC-VF.ttf', 900)
 SIGN = ('ZCOOLQingKeHuangYou-Regular.ttf', None)
-BRUSH = ('MaShanZheng-Regular.ttf', None)
 ZOOM = 4  # wall and box textures are enlarged so that the characters stay readable
 
 
@@ -229,32 +230,6 @@ def air_bar(src, folder):
     return to_image(out)
 
 
-def logo(image, folder):
-    """Put the Chinese title where the 1997 logo carried its subtitle."""
-    ss = 2
-    a = np.asarray(image.convert('RGBA'), np.float32)
-    h, w = 112, 900
-    rng = np.random.default_rng(3)
-    m = np.zeros((h * ss, w * ss), np.float32)
-    each = 180
-    for i, char in enumerate(WORDS['logo']):
-        x = round((w - each) / 3 * i) * ss
-        m[4 * ss:-6 * ss, x:x + each * ss] = word(folder, BRUSH, char, each * ss, (h - 10) * ss)
-    m = np.clip((blur(m, 1.6) + noise(rng, m.shape, 3) * 0.05 - 0.42) / 0.18, 0, 1)
-    black = np.clip(blur(m, 3) * 6, 0, 1)
-    for d in range(1, 5 * ss):
-        black = np.maximum(black, shift(m, d, d))
-    px = average(np.dstack([np.repeat(m[..., None] * 255, 3, 2), black * 255]), ss)
-    top, left = image.height - h, 720
-    out = a.copy()
-    part = out[top:, left:left + w]
-    new, old = px[..., 3:] / 255, part[..., 3:] / 255
-    alpha = new + old * (1 - new)
-    part[..., :3] = (px[..., :3] * new + part[..., :3] * old * (1 - new)) / np.maximum(alpha, 1e-4)
-    part[..., 3:] = alpha * 255
-    return to_image(out)
-
-
 def fill(rgb, hole, rounds=400):
     """Close a hole from its surroundings, then give it the grain of the picture."""
     out = rgb.copy()
@@ -365,6 +340,6 @@ def build(src, folder):
     for i, name in enumerate(('h_pause', 'h_options', 'h_gameover')):
         out[tga(name)] = cracked_stone(folder, WORDS[name], src[tga(name)].size, 10 + i)
     out[tga('h_bar_air')] = air_bar(src, folder)
-    out[LOGO] = logo(src[LOGO], folder)
+    out[LOGO] = title.title(src[LOGO])
     out.update(boxes(src, folder))
     return out
