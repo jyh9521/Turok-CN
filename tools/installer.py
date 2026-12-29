@@ -10,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 from fontTools import subset
+from fontTools.pens.recordingPen import RecordingPen
+from fontTools.svgLib.path import parse_path
 
 import backdrop
 from build import PACKAGE, PROGRAM, digest
@@ -41,6 +43,43 @@ def make_font(path, out):
     subset.save_font(font, str(out), options)
 
 
+def icon_curves(path):
+    """The outline of a single-path SVG as cubic curves: (first, last, eight coordinates)."""
+    svg = path.read_text(encoding='utf-8')
+    if 'viewBox="0 0 512 512"' not in svg or svg.count('<path') != 1:
+        raise SystemExit(f'{path.name}: expected one path in a 512 x 512 box')
+    pen = RecordingPen()
+    parse_path(re.search(r' d="([^"]+)"', svg).group(1), pen)
+    out, figure = [], []
+    for name, points in pen.value:
+        if name == 'moveTo':
+            start = here = points[0]
+        elif name in ('closePath', 'endPath'):
+            if here != start:
+                figure.append((here, here, start, start))
+            out += [(i == 0, i == len(figure) - 1, sum(map(tuple, c), ())) for i, c in enumerate(figure)]
+            figure = []
+        else:
+            if name == 'lineTo':
+                curve = (here, here, points[0], points[0])
+            elif name == 'curveTo' and len(points) == 3:
+                curve = (here, *points)
+            else:
+                raise SystemExit(f'{path.name}: {name} is not supported')
+            figure.append(curve)
+            here = curve[3]
+    return out
+
+
+def write_icons(out):
+    lines = ['#pragma once', 'const float ICON_BOX = 512;', 'struct Curve {', '    bool first, last;', '    float p[8];', '};']
+    for path in sorted((SOURCE / 'icons').glob('*.svg')):
+        lines.append(f'const Curve ICON_{path.stem.upper()}[] = {{')
+        lines += [f'    {{{int(a)}, {int(b)}, {{' + ', '.join(f'{v:.3f}f' for v in p) + '}},' for a, b, p in icon_curves(path)]
+        lines.append('};')
+    out.write_text('\n'.join(lines) + '\n')
+
+
 def visual_studio():
     where = Path(r'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe')
     found = subprocess.run([where, '-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
@@ -69,7 +108,8 @@ def main():
 
     work = ROOT / 'build/installer'
     work.mkdir(parents=True, exist_ok=True)
-    for path in SOURCE.iterdir():
+    write_icons(work / 'icons.h')
+    for path in SOURCE.glob('*.*'):
         (work / path.name).write_bytes(path.read_bytes())
     (work / PACKAGE).write_bytes((args.dist / PACKAGE).read_bytes())
     (work / 'program.delta').write_bytes(make_delta(old, (args.dist / PROGRAM).read_bytes()))

@@ -21,6 +21,7 @@ BEGIN
         BLOCK "080404b0"
         BEGIN
             VALUE "CompanyName", "jyh9521"
+            VALUE "Comments", "Icons: Font Awesome Free by Fonticons, Inc., CC BY 4.0, recoloured"
             VALUE "FileDescription", "《恐龙猎人》简体中文汉化安装器"
             VALUE "FileVersion", VERSION_TEXT
             VALUE "InternalName", "TurokCN-Setup"

@@ -77,4 +77,5 @@ python tools/check_exe.py
 
 - 代码使用 [MIT 许可](LICENSE)，译文使用 [CC BY-SA 4.0](LICENSE-translations.md)。
 - 补丁里的中文字形来自站酷庆科黄油体、思源黑体和马善政楷体，均使用 SIL Open Font License 1.1。
+- 安装器里的博客和哔哩哔哩图标来自 [Font Awesome Free](https://fontawesome.com)，使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可，颜色有改动。
 - 游戏及其素材的权利归原权利人所有。安装器只带主程序的差异数据，不含完整的主程序，但资源包里仍有原版的部分字形和图片，公开分发前需要确认权利人的许可。

@@ -1,5 +1,6 @@
 // The window. It is drawn like the game's title screen: storm sky, jungle, dark panel, carved menu text.
 #include "core.h"
+#include "icons.h"
 #include "resource.h"
 #include "version.h"
 #include <windowsx.h>
@@ -21,6 +22,14 @@ const RectF PANEL(220, 222, 520, 322);
 const wchar_t TITLE[] = L"恐龙猎人 简体中文汉化";
 const wchar_t SITE[] = L"https://github.com/jyh9521/Turok-CN";
 
+struct Link {
+    const wchar_t *name, *address;
+    const Curve* icon;
+    int count;
+};
+const Link LINKS[] = {{L"作者博客", L"https://blog.blfy.cc/", ICON_BLOG, ARRAYSIZE(ICON_BLOG)},
+                      {L"哔哩哔哩", L"https://space.bilibili.com/10119", ICON_BILIBILI, ARRAYSIZE(ICON_BILIBILI)}};
+
 struct Item {
     std::wstring text;
     std::function<void()> action;
@@ -33,7 +42,7 @@ std::wstring game;
 State state = State::NoGame;
 std::wstring heading, body;  // shown instead of the folder and its state
 std::vector<Item> items;
-int chosen = 0, corner = 0;  // corner: 1 minimise, 2 close
+int chosen = 0, corner = 0;  // corner: 1 minimise, 2 close, 3 blog, 4 bilibili
 bool busy = false, elevated = false;
 std::unique_ptr<Bitmap> scene, backdrop, logo;
 std::unique_ptr<PrivateFontCollection> fonts;
@@ -118,7 +127,45 @@ RectF Row(int i) {
     float top = PANEL.GetBottom() - 14 - RowHeight() * static_cast<float>(items.size());
     return RectF(PANEL.X, top + RowHeight() * i, PANEL.Width, RowHeight());
 }
-RectF Corner(int i) { return i == 1 ? RectF(WIDTH - 80, 8, 32, 32) : RectF(WIDTH - 42, 8, 32, 32); }
+RectF Corner(int i) {
+    if (i <= 2) return RectF(WIDTH - 118 + 38.f * i, 8, 32, 32);
+    return RectF(WIDTH - 258 + 50.f * i, HEIGHT - 58, 42, 42);
+}
+int CornerAt(PointF p) {
+    for (int i = 1; i <= 4; i++)
+        if (Corner(i).Contains(p)) return i;
+    return 0;
+}
+
+void Rounded(GraphicsPath& path, const RectF& r, float d) {
+    path.AddArc(r.X, r.Y, d, d, 180, 90);
+    path.AddArc(r.GetRight() - d, r.Y, d, d, 270, 90);
+    path.AddArc(r.GetRight() - d, r.GetBottom() - d, d, d, 0, 90);
+    path.AddArc(r.X, r.GetBottom() - d, d, d, 90, 90);
+    path.CloseFigure();
+}
+
+// a Font Awesome icon on the same dark plate as the menu
+void DrawLink(Graphics& g, int i, bool lit) {
+    RectF c = Corner(i);
+    GraphicsPath plate, icon(FillModeWinding);
+    Rounded(plate, c, 14);
+    SolidBrush dark(Color(200, 10, 7, 14)), tone(lit ? Color(255, 255, 222, 112) : Color(255, 226, 220, 184));
+    Pen rim(lit ? Color(255, 255, 222, 112) : Color(255, 116, 104, 84), 1.6f);
+    g.FillPath(&dark, &plate);
+    g.DrawPath(&rim, &plate);
+    const Link& link = LINKS[i - 3];
+    const float size = 24, unit = size / ICON_BOX, x = c.X + (c.Width - size) / 2, y = c.Y + (c.Height - size) / 2;
+    for (int k = 0; k < link.count; k++) {
+        const Curve& v = link.icon[k];
+        if (v.first) icon.StartFigure();
+        icon.AddBezier(x + v.p[0] * unit, y + v.p[1] * unit, x + v.p[2] * unit, y + v.p[3] * unit, x + v.p[4] * unit,
+                       y + v.p[5] * unit, x + v.p[6] * unit, y + v.p[7] * unit);
+        if (v.last) icon.CloseFigure();
+    }
+    g.FillPath(&tone, &icon);
+    if (lit) Carved(g, LINKS[i - 3].name, 18, RectF(WIDTH - 122, c.Y - 30, 120, 26), true);
+}
 
 std::wstring StateText(Color& color) {
     const Color good(255, 176, 226, 48), warn(255, 255, 196, 72), calm(255, 232, 226, 206);
@@ -184,6 +231,7 @@ void Draw(HDC target) {
                 }
             }
         }
+        for (int i = 3; i <= 4; i++) DrawLink(g, i, corner == i);
     }
     Graphics(target).DrawImage(&frame, 0, 0, frame.GetWidth(), frame.GetHeight());
 }
@@ -345,7 +393,7 @@ LRESULT CALLBACK Procedure(HWND w, UINT message, WPARAM wp, LPARAM lp) {
         POINT p = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         ScreenToClient(w, &p);
         PointF c(p.x / scale, p.y / scale);
-        if (Hit(c) >= 0 || Corner(1).Contains(c) || Corner(2).Contains(c)) return HTCLIENT;
+        if (Hit(c) >= 0 || CornerAt(c)) return HTCLIENT;
         return HTCAPTION;
     }
     case WM_NCMOUSEMOVE:
@@ -353,27 +401,34 @@ LRESULT CALLBACK Procedure(HWND w, UINT message, WPARAM wp, LPARAM lp) {
         break;
     case WM_NCLBUTTONDBLCLK: return 0;
     case WM_MOUSEMOVE: {
-        int hit = Hit(at), over = Corner(1).Contains(at) ? 1 : Corner(2).Contains(at) ? 2 : 0;
+        int hit = Hit(at), over = CornerAt(at);
         bool change = over != corner;
         corner = over;
         if (hit >= 0 && items[hit].enabled && hit != chosen) chosen = hit, change = true;
         if (change) Repaint();
+        TRACKMOUSEEVENT leave = {sizeof leave, TME_LEAVE, w, 0};
+        TrackMouseEvent(&leave);
         return 0;
     }
+    case WM_MOUSELEAVE:
+        if (corner) corner = 0, Repaint();
+        return 0;
     case WM_SETCURSOR: {
         POINT p;
         GetCursorPos(&p);
         ScreenToClient(w, &p);
         PointF c(p.x / scale, p.y / scale);
         int hit = Hit(c);
-        bool hand = (hit >= 0 && items[hit].enabled) || Corner(1).Contains(c) || Corner(2).Contains(c);
+        bool hand = (hit >= 0 && items[hit].enabled) || CornerAt(c);
         SetCursor(LoadCursorW(nullptr, hand ? IDC_HAND : IDC_ARROW));
         return TRUE;
     }
     case WM_LBUTTONUP: {
         if (busy) return 0;
-        if (Corner(1).Contains(at)) ShowWindow(w, SW_MINIMIZE);
-        else if (Corner(2).Contains(at)) Quit();
+        int over = CornerAt(at);
+        if (over == 1) ShowWindow(w, SW_MINIMIZE);
+        else if (over == 2) Quit();
+        else if (over) ShellExecuteW(w, L"open", LINKS[over - 3].address, nullptr, nullptr, SW_SHOWNORMAL);
         else {
             int hit = Hit(at);
             if (hit >= 0 && items[hit].enabled) {
