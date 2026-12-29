@@ -27,9 +27,9 @@ Steam 更新游戏或校验文件后，主程序会变回原版，界面恢复�
 | 写在程序里的文字（载入中、选择关卡、翻页等） | 已翻译 |
 | 制作人员名单 | 职务已翻译，人名和公司名保留原文 |
 | 中文字体 | 菜单字体用站酷庆科黄油体重绘成原版的白色浮雕样式，原有的英文和数字不变 |
-| 图片文字 | 标题标志、暂停、选项、游戏结束、氧气条、弹药箱和墙面标牌已重绘，首领血条的 BOSS 保留原图 |
+| 图片文字 | 暂停、选项、游戏结束、氧气条、标题图、弹药箱和墙面标牌已重绘，首领血条的 BOSS 保留原图 |
 | 键盘和手柄的键名（Left Shift 等） | 保留英文，便于和键盘对照 |
-| Acclaim 等公司标志 | 保留原样 |
+| Acclaim 公司标志、标题图里的 TUROK 字样 | 保留原样 |
 
 Steam 的成就列表由 Steam 提供，不受补丁影响。
 
@@ -37,10 +37,11 @@ Steam 的成就列表由 Steam 提供，不受补丁影响。
 
 ## 从源码构建
 
-需要 Python 3.12 或更新版本，以及放有下列两个字体文件的文件夹：
+需要 Python 3.12 或更新版本，以及放有下列三个字体文件的文件夹：
 
 - `ZCOOLQingKeHuangYou-Regular.ttf`（[站酷庆科黄油体](https://github.com/google/fonts/tree/main/ofl/zcoolqingkehuangyou)）
 - `NotoSansSC-VF.ttf`（[思源黑体可变字体](https://github.com/google/fonts/tree/main/ofl/notosanssc)）
+- `MaShanZheng-Regular.ttf`（[马善政楷体](https://github.com/google/fonts/tree/main/ofl/mashanzheng)）
 
 字体文件的校验值记在 `docs/inputs.json`。在仓库根目录执行，`<游戏目录>` 和 `<字体目录>` 换成实际路径：
 
@@ -75,6 +76,6 @@ python tools/check_exe.py
 ## 许可与致谢
 
 - 代码使用 [MIT 许可](LICENSE)，译文使用 [CC BY-SA 4.0](LICENSE-translations.md)。
-- 补丁里的中文字形来自站酷庆科黄油体和思源黑体，均使用 SIL Open Font License 1.1。
+- 补丁里的中文字形来自站酷庆科黄油体、思源黑体和马善政楷体，均使用 SIL Open Font License 1.1。
 - 安装器里的博客和哔哩哔哩图标来自 [Font Awesome Free](https://fontawesome.com)，使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可，颜色有改动。
 - 游戏及其素材的权利归原权利人所有。安装器只带主程序的差异数据，不含完整的主程序，但资源包里仍有原版的部分字形和图片，公开分发前需要确认权利人的许可。
