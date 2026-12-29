@@ -1,0 +1,36 @@
+#pragma code_page(65001)
+#include <winver.h>
+#include "resource.h"
+#include "version.h"
+
+IDI_MAIN ICON "setup.ico"
+1 24 "setup.manifest"
+IDR_PACKAGE RCDATA "TurokCN.kpf"
+IDR_DELTA RCDATA "program.delta"
+IDR_BACKDROP RCDATA "backdrop.jpg"
+IDR_FONT RCDATA "menu.ttf"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName", "jyh9521"
+            VALUE "FileDescription", "《恐龙猎人》简体中文汉化安装器"
+            VALUE "FileVersion", VERSION_TEXT
+            VALUE "InternalName", "TurokCN-Setup"
+            VALUE "OriginalFilename", "TurokCN-Setup.exe"
+            VALUE "ProductName", "《恐龙猎人》简体中文汉化"
+            VALUE "ProductVersion", VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END
