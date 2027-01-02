@@ -1,4 +1,4 @@
-"""Build TurokCN.kpf and the patched program from an installed copy of the game."""
+"""Build TurokCN.kpf and the patched program from installed copies of the game (Steam, GOG or both)."""
 import argparse
 import hashlib
 import io
@@ -18,7 +18,6 @@ from settings import FONTS
 ROOT = Path(__file__).resolve().parent.parent
 LOC = 'localization/loc_english.txt'
 PACKAGE = 'TurokCN.kpf'
-PROGRAM = 'sobek_Shipping_Steam_x64.exe'
 
 
 def digest(data):
@@ -69,21 +68,18 @@ def verify(path, files, table, chars):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--game', required=True, type=Path, help='game folder')
+    ap.add_argument('--game', required=True, type=Path, nargs='+', help='game folder, or one for each edition')
     ap.add_argument('--fonts', required=True, type=Path, help='folder with the font files')
     ap.add_argument('--out', type=Path, default=ROOT / 'dist')
     args = ap.parse_args()
 
     expected = json.loads((ROOT / 'docs/inputs.json').read_text(encoding='utf-8'))
-    with zipfile.ZipFile(args.game / 'game.kpf') as z:
+    with zipfile.ZipFile(args.game[0] / 'game.kpf') as z:
         source = {name: z.read(name) for name in expected['kpf_entries']}
-    program = args.game / PROGRAM
-    kept = program.with_name(program.stem + '.original.exe')
-    program = (kept if kept.exists() else program).read_bytes()
+    programs = {name: path.read_bytes() for name, path in map(exe.find_program, args.game)}
     wrong = [n for n, data in source.items() if digest(data) != expected['kpf_entries'][n]]
     wrong += [n for n, h in expected['fonts'].items() if digest((args.fonts / n).read_bytes()) != h]
-    if digest(program) != expected['program']:
-        wrong.append(PROGRAM)
+    wrong += [exe.EDITIONS[n].program for n, data in programs.items() if digest(data) != expected['programs'][n]['sha256']]
     if wrong:
         raise SystemExit('unsupported input: ' + ', '.join(wrong))
 
@@ -110,8 +106,11 @@ def main():
     target = args.out / PACKAGE
     write_kpf(target, files)
     verify(target, files, table, chars)
-    (args.out / PROGRAM).write_bytes(exe.patch(program, rows))
-    for path in (target, args.out / PROGRAM):
+    outputs = [target]
+    for name, data in programs.items():
+        outputs.append(args.out / exe.EDITIONS[name].program)
+        outputs[-1].write_bytes(exe.patch(data, rows, name))
+    for path in outputs:
         print(f'{path}  {path.stat().st_size} bytes  sha256 {digest(path.read_bytes())}')
 
 

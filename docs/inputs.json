@@ -1,6 +1,14 @@
 {
-  "steam_buildid": "21138995",
-  "program": "48975388c7b89b05f2a43ba555cb3a10cc613de8b3d6aaa3bc78b1da50a1802c",
+  "programs": {
+    "steam": {
+      "build": "21138995",
+      "sha256": "48975388c7b89b05f2a43ba555cb3a10cc613de8b3d6aaa3bc78b1da50a1802c"
+    },
+    "gog": {
+      "build": "3.2.1299",
+      "sha256": "c0739ddae1819ad5e5638b351f8b352c78d1109d3f845a4bbcfe79d7ffc996f5"
+    }
+  },
   "kpf_entries": {
     "localization/loc_english.txt": "230e724fb0fa80e45c0cf3630574f3cc53cb62cb04de142debd768f23ac6f72e",
     "fonts/turokfont.kfont": "103c9c251a2d37dcdfa6fe552a6d1556cec6a2644d8f01318c0513ea6406c369",

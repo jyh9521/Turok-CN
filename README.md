@@ -8,16 +8,16 @@
 
 安装器是单个 exe，不需要另装任何运行库。可以从 [Releases](https://github.com/jyh9521/Turok-CN/releases) 下载，也可以按下文“从源码构建”自己生成。
 
-1. 关闭游戏，双击 `TurokCN-Setup-<版本号>.exe`。它会自动找到 Steam 里的游戏，找不到时选“选择游戏目录”。
+1. 关闭游戏，双击 `TurokCN-Setup-<版本号>.exe`。它会自动找到 Steam 或 GOG 里的游戏，找不到时选“选择游戏目录”。两个版本都装了时，先显示还没有汉化的那个。
 2. 确认显示“版本相符”，选“安装汉化”。鼠标和方向键、回车都能操作。
 
 启动后语言保持 English，它在菜单里会显示为“简体中文”。补丁替换的是英文文本，选其他语言仍会显示该语言的原文。
 
-安装器把 `TurokCN.kpf` 放进游戏目录，把原来的主程序备份为 `sobek_Shipping_Steam_x64.original.exe`，再换成补丁版。要卸载，重新运行安装器并选“还原原版”。
+安装器把 `TurokCN.kpf` 放进游戏目录，把原来的主程序备份为 `sobek_Shipping_Steam_x64.original.exe`（GOG 版是 `sobek_Shipping_Galaxy_x64.original.exe`），再换成补丁版。要卸载，重新运行安装器并选“还原原版”。
 
 安装器没有数字签名，Windows 可能提示“已保护你的电脑”，点“更多信息”后可以继续运行。
 
-Steam 更新游戏或校验文件后，主程序会变回原版，界面恢复英文。版本没有变化时重新安装即可。
+Steam 或 GOG GALAXY 更新游戏、校验文件后，主程序会变回原版，界面恢复英文。版本没有变化时重新安装即可。
 
 ## 覆盖范围
 
@@ -33,7 +33,7 @@ Steam 更新游戏或校验文件后，主程序会变回原版，界面恢复�
 
 Steam 的成就列表由 Steam 提供，不受补丁影响。
 
-只支持 Steam 版 buildid 21138995。构建时会核对所用文件的校验值，不一致就停止。
+支持 Steam 版 buildid 21138995 和 GOG 版 3.2.1299。GOG 版从 1.1.0 开始支持，这个版本还没有发布，目前只做过离线检查，没有进游戏看过。构建时会核对所用文件的校验值，不一致就停止。
 
 ## 从源码构建
 
@@ -43,17 +43,17 @@ Steam 的成就列表由 Steam 提供，不受补丁影响。
 - `NotoSansSC-VF.ttf`（[思源黑体可变字体](https://github.com/google/fonts/tree/main/ofl/notosanssc)）
 - `MaShanZheng-Regular.ttf`（[马善政楷体](https://github.com/google/fonts/tree/main/ofl/mashanzheng)）
 
-字体文件的校验值记在 `docs/inputs.json`。在仓库根目录执行，`<游戏目录>` 和 `<字体目录>` 换成实际路径：
+字体文件的校验值记在 `docs/inputs.json`。在仓库根目录执行，`<游戏目录>` 和 `<字体目录>` 换成实际路径。有两个版本的游戏时，把两个目录都写在 `--game` 后面：
 
 ```powershell
 python -m pip install -r requirements.txt
 python tools/build.py --game "<游戏目录>" --fonts "<字体目录>"
 ```
 
-构建只读取游戏目录，结果写在 `dist/`。接着可以生成安装器，这一步需要 Visual Studio 的 C++ 生成工具：
+构建只读取游戏目录，结果写在 `dist/`。接着可以生成安装器，这一步需要两个版本的游戏和 Visual Studio 的 C++ 生成工具：
 
 ```powershell
-python tools/installer.py --game "<游戏目录>" --fonts "<字体目录>" --version 1.0.0
+python tools/installer.py --game "<Steam 版目录>" "<GOG 版目录>" --fonts "<字体目录>" --version 1.1.0
 ```
 
 不想编译安装器时，可以用脚本安装，加上 `--restore` 则是还原：
@@ -66,7 +66,8 @@ python tools/install.py --game "<游戏目录>"
 
 ```powershell
 python -m unittest discover -s tests
-python tools/check_exe.py
+python tools/check_exe.py dist/sobek_Shipping_Steam_x64.exe
+python tools/check_exe.py dist/sobek_Shipping_Galaxy_x64.exe
 ```
 
 ## 参与翻译

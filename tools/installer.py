@@ -14,7 +14,8 @@ from fontTools.pens.recordingPen import RecordingPen
 from fontTools.svgLib.path import parse_path
 
 import backdrop
-from build import PACKAGE, PROGRAM, digest
+from build import PACKAGE, digest
+from exe import EDITIONS, find_program
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'installer'
@@ -91,7 +92,7 @@ def visual_studio():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--game', required=True, type=Path, help='game folder')
+    ap.add_argument('--game', required=True, type=Path, nargs='+', help='the Steam and the GOG game folder')
     ap.add_argument('--fonts', required=True, type=Path, help='folder with the font files')
     ap.add_argument('--version', required=True, help='for example 1.0.0')
     ap.add_argument('--dist', type=Path, default=ROOT / 'dist')
@@ -100,11 +101,12 @@ def main():
         raise SystemExit('the version must look like 1.0.0')
 
     expected = json.loads((ROOT / 'docs/inputs.json').read_text(encoding='utf-8'))
-    program = args.game / PROGRAM
-    kept = program.with_name(program.stem + '.original.exe')
-    old = (kept if kept.exists() else program).read_bytes()
-    if digest(old) != expected['program']:
-        raise SystemExit('unsupported input: ' + PROGRAM)
+    originals = {name: path.read_bytes() for name, path in map(find_program, args.game)}
+    if set(originals) != set(EDITIONS):
+        raise SystemExit('the installer needs the program of every edition: ' + ', '.join(EDITIONS))
+    for name, old in originals.items():
+        if digest(old) != expected['programs'][name]['sha256']:
+            raise SystemExit('unsupported input: ' + EDITIONS[name].program)
 
     work = ROOT / 'build/installer'
     work.mkdir(parents=True, exist_ok=True)
@@ -112,7 +114,8 @@ def main():
     for path in SOURCE.glob('*.*'):
         (work / path.name).write_bytes(path.read_bytes())
     (work / PACKAGE).write_bytes((args.dist / PACKAGE).read_bytes())
-    (work / 'program.delta').write_bytes(make_delta(old, (args.dist / PROGRAM).read_bytes()))
+    for name, old in originals.items():
+        (work / f'{name}.delta').write_bytes(make_delta(old, (args.dist / EDITIONS[name].program).read_bytes()))
     make_font(args.fonts / MENU_FONT, work / 'menu.ttf')
     backdrop.backdrop().save(work / 'backdrop.jpg', quality=90)
     backdrop.icon(args.fonts / MENU_FONT).save(work / 'setup.ico', sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])

@@ -1,4 +1,4 @@
-; Extra code for sobek_Shipping_Steam_x64.exe (Steam build 21138995).
+; Extra code for the Steam program (build 21138995) and the GOG program (3.2.1299).
 ;
 ; The bitmap font class keeps 256 glyph records and truncates every character
 ; code to one byte. The four glyph hooks below keep records for codes 0x100 to
@@ -6,14 +6,17 @@
 ; the original "font + index * 4" addressing land in the right table.
 ; load_package opens TurokCN.kpf right after game.kpf.
 ;
-; tools/patch_code.py assembles this file with NASM and writes patch.json.
+; tools/patch_code.py assembles this file with NASM, once for each edition, and writes
+; patch.json. It defines NEW_CODE, NEW_DATA, FONT, PACKAGES and FILES from the table in
+; exe.py. The font addresses below are those of the Steam program, FONT is the distance
+; to add.
 
 bits 64
 default rel
 
 %define BASE   0x140000000
-%define CODE   (BASE + 0x1246000)
-%define DATA   (BASE + 0x1248000)
+%define CODE   (BASE + NEW_CODE)
+%define DATA   (BASE + NEW_DATA)
 %define SLOTS  16
 %define TABLE  (65536 * 20)
 
@@ -71,7 +74,7 @@ start:
 ; kfont parser: rdi = record index for the code just read into eax
 glyph_parse:
     lookup  r14, rdi, 1
-    jmp     BASE + 0x2927b8
+    jmp     BASE + FONT + 0x2927b8
 
 ; text drawing: ecx = code, r12 = record index
 glyph_draw:
@@ -82,36 +85,36 @@ glyph_draw:
     movzx   esi, cl
     lea     r12, [rsi + rsi * 4]
     cmp     byte [rdi + 0x1404], 0
-    jmp     BASE + 0x292ae4
+    jmp     BASE + FONT + 0x292ae4
 .wide:
     cmp     byte [rdi + 0x1402], 0
     jne     .narrow
     movzx   esi, cl
     lookup  rdi, r12, 0
-    jmp     BASE + 0x292ae6     ; no accent offset
+    jmp     BASE + FONT + 0x292ae6     ; no accent offset
 
 ; text width: eax = code, rax = record index
 glyph_width:
     lookup  rsi, rax, 0
-    jmp     BASE + 0x2935c1
+    jmp     BASE + FONT + 0x2935c1
 
 ; text height: eax = code, rcx = record index
 glyph_height:
     lookup  rsi, rcx, 0
     inc     rdx
     mov     [rsp + 0x30], rdx
-    jmp     BASE + 0x2936fc
+    jmp     BASE + FONT + 0x2936fc
 
 ; replaces "call workshop_packages" after game.kpf has been opened
 load_package:
     sub     rsp, 0x28
-    mov     rax, [AT(BASE + 0xd1b390)]
-    lea     rcx, [AT(BASE + 0xd1b390)]
+    mov     rax, [AT(BASE + FILES)]
+    lea     rcx, [AT(BASE + FILES)]
     lea     rdx, [package_name]
     mov     r8d, 0x10           ; a missing file is not an error
     call    [rax + 0x28]
     add     rsp, 0x28
-    jmp     BASE + 0x1fccc0
+    jmp     BASE + PACKAGES
 
 align 16
 package_name:

@@ -6,7 +6,8 @@
 IDI_MAIN ICON "setup.ico"
 1 24 "setup.manifest"
 IDR_PACKAGE RCDATA "TurokCN.kpf"
-IDR_DELTA RCDATA "program.delta"
+IDR_DELTA_STEAM RCDATA "steam.delta"
+IDR_DELTA_GOG RCDATA "gog.delta"
 IDR_BACKDROP RCDATA "backdrop.jpg"
 IDR_FONT RCDATA "menu.ttf"
 

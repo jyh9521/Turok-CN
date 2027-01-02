@@ -38,16 +38,21 @@ class ProgramTest(unittest.TestCase):
             image.add_sections([(b'.x', 0x2000 + 0x1000 * i, 0x1000, b'', 0) for i in range(9)])
 
     def test_unknown_program_is_refused(self):
-        with self.assertRaises(ValueError):
-            exe.patch(tiny_pe(), [])
+        for name in exe.EDITIONS:
+            with self.assertRaises(ValueError):
+                exe.patch(tiny_pe(), [], name)
 
     def test_code_fits_and_labels_are_inside(self):
-        patch = json.loads((ROOT / 'src/patch.json').read_text(encoding='utf-8'))
-        size = len(patch['code']) // 2
-        self.assertLess(size, exe.DATA - exe.CODE)
-        self.assertEqual({label for _, label, _ in exe.HOOKS.values()}, set(patch['labels']))
-        for rva in patch['labels'].values():
-            self.assertTrue(exe.CODE <= rva < exe.CODE + size)
+        patches = json.loads((ROOT / 'src/patch.json').read_text(encoding='utf-8'))
+        self.assertEqual(set(patches), set(exe.EDITIONS))
+        for name, edition in exe.EDITIONS.items():
+            with self.subTest(name):
+                patch = patches[name]
+                size = len(patch['code']) // 2
+                self.assertLess(size, edition.data - edition.code)
+                self.assertEqual({label for _, label in exe.FONT_HOOKS.values()} | {'load_package'}, set(patch['labels']))
+                for rva in patch['labels'].values():
+                    self.assertTrue(edition.code <= rva < edition.code + size)
 
     def test_program_table(self):
         rows = exe.load_program_table(ROOT / 'locales/zh-CN/program.tsv')
@@ -60,29 +65,30 @@ class ProgramTest(unittest.TestCase):
 
 class InstallTest(unittest.TestCase):
     def test_install_and_restore(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            game, dist = Path(tmp) / 'game', Path(tmp) / 'dist'
-            game.mkdir()
-            dist.mkdir()
-            (game / install.PROGRAM).write_bytes(b'original')
-            (dist / install.PROGRAM).write_bytes(b'patched')
-            (dist / install.PACKAGE).write_bytes(b'package')
-            original = hashlib.sha256(b'original').hexdigest()
-            for _ in range(2):  # installing again must keep the backup
-                install.install(game, dist, original)
-            self.assertEqual((game / install.PROGRAM).read_bytes(), b'patched')
-            self.assertEqual((game / install.KEPT).read_bytes(), b'original')
-            install.restore(game, original)
-            self.assertEqual([p.name for p in game.iterdir()], [install.PROGRAM])
-            self.assertEqual((game / install.PROGRAM).read_bytes(), b'original')
+        for name, edition in exe.EDITIONS.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                game, dist = Path(tmp) / 'game', Path(tmp) / 'dist'
+                game.mkdir()
+                dist.mkdir()
+                (game / edition.program).write_bytes(b'original')
+                (dist / edition.program).write_bytes(b'patched')
+                (dist / install.PACKAGE).write_bytes(b'package')
+                original = hashlib.sha256(b'original').hexdigest()
+                for _ in range(2):  # installing again must keep the backup
+                    install.install(game, dist, edition, original)
+                self.assertEqual((game / edition.program).read_bytes(), b'patched')
+                self.assertEqual((game / edition.kept).read_bytes(), b'original')
+                install.restore(game, edition, original)
+                self.assertEqual([p.name for p in game.iterdir()], [edition.program])
+                self.assertEqual((game / edition.program).read_bytes(), b'original')
 
     def test_unknown_program_is_left_alone(self):
         with tempfile.TemporaryDirectory() as tmp:
-            game = Path(tmp)
-            (game / install.PROGRAM).write_bytes(b'other')
+            game, edition = Path(tmp), exe.EDITIONS['gog']
+            (game / edition.program).write_bytes(b'other')
             with self.assertRaises(SystemExit):
-                install.install(game, game, '0' * 64)
-            self.assertEqual((game / install.PROGRAM).read_bytes(), b'other')
+                install.install(game, game, edition, '0' * 64)
+            self.assertEqual((game / edition.program).read_bytes(), b'other')
 
 
 if __name__ == '__main__':

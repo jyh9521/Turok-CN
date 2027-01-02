@@ -1,15 +1,15 @@
 #include "core.h"
 #include "resource.h"
 #include <bcrypt.h>
+#include <shellapi.h>
 #include <cstring>
 
 namespace {
 
-const wchar_t PROGRAM[] = L"sobek_Shipping_Steam_x64.exe";
-const wchar_t KEPT[] = L"sobek_Shipping_Steam_x64.original.exe";
 const wchar_t PACKAGE[] = L"TurokCN.kpf";
 const wchar_t TEMP[] = L".turokcn.tmp";
 const wchar_t APP_ID[] = L"405820";
+const wchar_t GOG_KEY[] = L"SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1444038183";
 const size_t HASH = 32;
 
 std::wstring Join(const std::wstring& folder, const std::wstring& name) { return folder + L"\\" + name; }
@@ -66,9 +66,10 @@ WORD U16(const Bytes& b, size_t at) {
 
 // original hash, patched hash, patched size, then (offset, length, bytes) records
 struct Delta {
-    Bytes raw = Resource(IDR_DELTA);
-    Bytes original{raw.begin(), raw.begin() + HASH};
-    Bytes patched{raw.begin() + HASH, raw.begin() + 2 * HASH};
+    Bytes raw, original, patched;
+
+    explicit Delta(int id)
+        : raw(Resource(id)), original(raw.begin(), raw.begin() + HASH), patched(raw.begin() + HASH, raw.begin() + 2 * HASH) {}
 
     bool Apply(Bytes& program) const {
         program.resize(U32(raw, 2 * HASH));
@@ -83,9 +84,15 @@ struct Delta {
     }
 };
 
-const Delta& Patch() {
-    static const Delta delta;
-    return delta;
+struct Build {
+    const wchar_t *program, *kept;
+    Delta delta;
+};
+
+const Build& BuildOf(const std::wstring& folder) {
+    static const Build steam = {L"sobek_Shipping_Steam_x64.exe", L"sobek_Shipping_Steam_x64.original.exe", Delta(IDR_DELTA_STEAM)};
+    static const Build gog = {L"sobek_Shipping_Galaxy_x64.exe", L"sobek_Shipping_Galaxy_x64.original.exe", Delta(IDR_DELTA_GOG)};
+    return EditionOf(folder) == Edition::Gog ? gog : steam;
 }
 
 // every version of the translation adds a section with this name
@@ -103,14 +110,14 @@ struct Look {
     Bytes live, live_hash, package = Resource(IDR_PACKAGE);
     bool original, patched, translated, kept, has_package, same_package = false;
 
-    explicit Look(const std::wstring& folder) {
+    Look(const std::wstring& folder, const Build& build) {
         Bytes data;
-        Read(Join(folder, PROGRAM), live);
+        Read(Join(folder, build.program), live);
         live_hash = Digest(live);
-        original = live_hash == Patch().original;
-        patched = live_hash == Patch().patched;
+        original = live_hash == build.delta.original;
+        patched = live_hash == build.delta.patched;
         translated = patched || Translated(live);
-        kept = Read(Join(folder, KEPT), data) && Digest(data) == Patch().original;
+        kept = Read(Join(folder, build.kept), data) && Digest(data) == build.delta.original;
         has_package = Exists(Join(folder, PACKAGE));
         if (has_package) same_package = Read(Join(folder, PACKAGE), data) && data == package;
     }
@@ -195,23 +202,34 @@ Bytes Resource(int id) {
     return Bytes(data, data + SizeofResource(nullptr, found));
 }
 
-bool IsGame(const std::wstring& folder) {
-    return !folder.empty() && Exists(Join(folder, L"game.kpf")) && Exists(Join(folder, PROGRAM));
+Edition EditionOf(const std::wstring& folder) {
+    return Exists(Join(folder, L"sobek_Shipping_Galaxy_x64.exe")) ? Edition::Gog : Edition::Steam;
 }
 
-std::wstring FindGame() {
+bool IsGame(const std::wstring& folder) {
+    return !folder.empty() && Exists(Join(folder, L"game.kpf")) && Exists(Join(folder, BuildOf(folder).program));
+}
+
+bool Launch(HWND window, const std::wstring& folder) {
+    bool gog = EditionOf(folder) == Edition::Gog;
+    std::wstring target = gog ? Join(folder, BuildOf(folder).program) : std::wstring(L"steam://rungameid/") + APP_ID;
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(window, L"open", target.c_str(), nullptr, gog ? folder.c_str() : nullptr,
+                                                   SW_SHOWNORMAL)) > 32;
+}
+
+std::wstring FindGame(bool installed) {
     wchar_t self[MAX_PATH * 2] = {};
     GetModuleFileNameW(nullptr, self, ARRAYSIZE(self) - 1);
     std::wstring here(self);
     here.resize(here.find_last_of(L'\\') == std::wstring::npos ? 0 : here.find_last_of(L'\\'));
     if (IsGame(here)) return here;
 
-    std::vector<std::wstring> steam = {
+    std::vector<std::wstring> found, steam = {
         Registry(HKEY_LOCAL_MACHINE, L"SOFTWARE\\WOW6432Node\\Valve\\Steam", L"InstallPath"),
         Registry(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Valve\\Steam", L"InstallPath"),
         Registry(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath")};
     for (auto& root : steam) {
-        if (root.empty()) continue;
+        if (root.empty() || !found.empty()) continue;
         for (auto& c : root)
             if (c == L'/') c = L'\\';
         std::vector<std::wstring> libraries = SteamValues(root + L"\\steamapps\\libraryfolders.vdf", "path");
@@ -221,15 +239,23 @@ std::wstring FindGame() {
             std::vector<std::wstring> names = SteamValues(apps + L"appmanifest_" + APP_ID + L".acf", "installdir");
             names.push_back(L"Turok");
             for (auto& name : names)
-                if (IsGame(apps + L"common\\" + name)) return apps + L"common\\" + name;
+                if (found.empty() && IsGame(apps + L"common\\" + name)) found.push_back(apps + L"common\\" + name);
         }
     }
-    return {};
+    std::wstring gog = Registry(HKEY_LOCAL_MACHINE, GOG_KEY, L"path");
+    while (!gog.empty() && gog.back() == L'\\') gog.pop_back();
+    if (IsGame(gog)) found.push_back(gog);
+
+    if (found.empty()) return {};
+    if (found.size() > 1)
+        for (auto& folder : found)
+            if ((Inspect(folder) == State::Installed) == installed) return folder;
+    return found[0];
 }
 
 State Inspect(const std::wstring& folder) {
     if (!IsGame(folder)) return State::NoGame;
-    Look now(folder);
+    Look now(folder, BuildOf(folder));
     if (now.original) return now.has_package ? State::Leftover : State::Original;
     if (now.patched && now.same_package) return State::Installed;
     if (now.translated) return now.kept || now.patched ? State::Older : State::NoBackup;
@@ -237,9 +263,10 @@ State Inspect(const std::wstring& folder) {
 }
 
 Outcome Install(const std::wstring& folder) {
-    std::wstring live = Join(folder, PROGRAM), kept = Join(folder, KEPT), package = Join(folder, PACKAGE);
     if (!IsGame(folder)) return {Result::Unsupported, 0};
-    Look now(folder);
+    const Build& build = BuildOf(folder);
+    std::wstring live = Join(folder, build.program), kept = Join(folder, build.kept), package = Join(folder, PACKAGE);
+    Look now(folder, build);
     if (!now.original && !now.translated) return {Result::Unsupported, 0};
     if (!now.original && !now.patched && !now.kept) return {Result::NoBackup, 0};
 
@@ -259,7 +286,7 @@ Outcome Install(const std::wstring& folder) {
     if (!now.patched) {
         Bytes program = now.live;
         if (!now.original && !Read(kept, program)) return Fail();
-        if (!Patch().Apply(program)) return {Result::Unsupported, 0};
+        if (!build.delta.Apply(program)) return {Result::Unsupported, 0};
         o = WriteTemp(live, program);
     }
     if (o.result == Result::Ok) o = WriteTemp(package, now.package);
@@ -281,9 +308,10 @@ Outcome Install(const std::wstring& folder) {
 }
 
 Outcome Restore(const std::wstring& folder) {
-    std::wstring live = Join(folder, PROGRAM), kept = Join(folder, KEPT), package = Join(folder, PACKAGE);
     if (!IsGame(folder)) return {Result::Unsupported, 0};
-    Look now(folder);
+    const Build& build = BuildOf(folder);
+    std::wstring live = Join(folder, build.program), kept = Join(folder, build.kept), package = Join(folder, PACKAGE);
+    Look now(folder, build);
     if (now.translated && !now.kept) return {Result::NoBackup, 0};
 
     Outcome o = CanChange(live);

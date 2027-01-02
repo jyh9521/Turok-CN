@@ -18,14 +18,19 @@ enum class State {
 
 enum class Result { Ok, Running, Denied, Unsupported, NoBackup, Failed };
 
+enum class Edition { Steam, Gog };
+
 struct Outcome {
     Result result = Result::Ok;
     DWORD error = 0;
 };
 
 Bytes Resource(int id);
-std::wstring FindGame();
+// with both editions on the computer: the one that still can be installed, or for "installed" the one that is
+std::wstring FindGame(bool installed = false);
 bool IsGame(const std::wstring& folder);
+Edition EditionOf(const std::wstring& folder);
+bool Launch(HWND window, const std::wstring& folder);
 State Inspect(const std::wstring& folder);
 Outcome Install(const std::wstring& folder);
 Outcome Restore(const std::wstring& folder);

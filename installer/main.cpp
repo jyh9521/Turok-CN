@@ -40,6 +40,8 @@ HWND window;
 float scale = 1;
 std::wstring game;
 State state = State::NoGame;
+
+bool Gog() { return EditionOf(game) == Edition::Gog; }
 std::wstring heading, body;  // shown instead of the folder and its state
 std::vector<Item> items;
 int chosen = 0, corner = 0;  // corner: 1 minimise, 2 close, 3 blog, 4 bilibili
@@ -177,7 +179,7 @@ std::wstring StateText(Color& color) {
     case State::Installed: color = good; return L"汉化已安装";
     case State::Older: color = warn; return L"已装有其他版本的汉化，可以更新";
     case State::NoBackup: color = warn; return L"已装有汉化，但找不到原版备份";
-    case State::Unsupported: color = warn; return L"版本不符，只支持 Steam 版 21138995";
+    case State::Unsupported: color = warn; return Gog() ? L"版本不符，GOG 版只支持 3.2.1299" : L"版本不符，Steam 版只支持 21138995";
     }
     return {};
 }
@@ -265,8 +267,7 @@ void Page(const std::wstring& title, const std::wstring& text, std::vector<Item>
 
 void Quit() { DestroyWindow(window); }
 void Play() {
-    ShellExecuteW(window, L"open", L"steam://rungameid/405820", nullptr, nullptr, SW_SHOWNORMAL);
-    Quit();
+    if (Launch(window, game)) Quit();
 }
 
 void Elevate() {
@@ -283,9 +284,10 @@ std::wstring Explain(const Outcome& o) {
     case Result::Denied:
         return elevated ? L"系统不允许修改游戏文件。请检查杀毒软件是否拦截，或游戏目录是否有写入权限。"
                         : L"没有权限修改游戏目录。\n可以用管理员身份重新打开安装器再试。";
-    case Result::Unsupported: return L"这个主程序不是支持的 Steam 版本，没有做任何改动。";
+    case Result::Unsupported: return L"这个主程序不是支持的版本，没有做任何改动。";
     case Result::NoBackup:
-        return L"找不到完好的原版备份，没有做任何改动。\n请先在 Steam 里打开游戏属性，在“已安装文件”中验证游戏文件的完整性，再重新运行安装器。";
+        return Gog() ? L"找不到完好的原版备份，没有做任何改动。\n请先在 GOG GALAXY 里验证并修复游戏，或者重新安装游戏，再重新运行安装器。"
+                     : L"找不到完好的原版备份，没有做任何改动。\n请先在 Steam 里打开游戏属性，在“已安装文件”中验证游戏文件的完整性，再重新运行安装器。";
     case Result::Failed: break;
     }
     return L"文件写入失败，游戏仍保持原来的状态。\n请检查磁盘空间。错误代码 " + std::to_wstring(o.error);
@@ -311,7 +313,7 @@ void Run(bool install) {
     } else if (state == State::Original) {
         Page(L"还原完成", L"汉化已移除，游戏恢复为原版。存档没有改动。", {{L"返回", ShowHome}, {L"退出", Quit}});
     } else {
-        Page(L"汉化资源已移除", L"当前主程序不是支持的版本，所以没有替换它。\n如果游戏不正常，请在 Steam 里验证游戏文件的完整性。",
+        Page(L"汉化资源已移除", L"当前主程序不是支持的版本，所以没有替换它。\n如果游戏不正常，请在 Steam 或 GOG GALAXY 里验证游戏文件。",
              {{L"返回", ShowHome}, {L"退出", Quit}});
     }
 }
@@ -333,7 +335,7 @@ void Choose() {
             game = picked;
             ShowHome();
         } else {
-            Page(L"不是游戏目录", L"选中的文件夹里没有找到 game.kpf 和游戏主程序。\n在 Steam 里右键点击游戏，选“管理”，再选“浏览本地文件”，就能看到游戏目录。",
+            Page(L"不是游戏目录", L"选中的文件夹里没有找到 game.kpf 和游戏主程序。\nSteam 版：右键点击游戏，选“管理”，再选“浏览本地文件”。GOG 版：默认在 C:\\GOG Games\\Turok。",
                  {{L"重新选择", Choose}, {L"返回", ShowHome}});
         }
     }
@@ -480,7 +482,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         else if (a == L"--restore") quiet = 2;
     }
     LocalFree(args);
-    if (game.empty()) game = FindGame();
+    if (game.empty()) game = FindGame(quiet == 2);
     if (quiet) return static_cast<int>((quiet == 1 ? Install(game) : Restore(game)).result);
 
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE))) return 1;
